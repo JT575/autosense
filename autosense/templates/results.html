@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Your shortlist</h1>
+<p class="summary">
+  {{ values.size }} {{ values.fuel }} cars, {{ values.km_per_year }} km a year,
+  up to &euro;{{ values.yearly_limit }} a year
+</p>
+
+{% if response.status == 'simplified' %}
+  <div class="banner" role="status">{{ response.message }}</div>
+{% endif %}
+
+{% for car in response.cars %}
+  <div class="card">
+    <div class="name">{{ car.make }} {{ car.model }} ({{ car.year }})</div>
+    <div class="cost">Estimated fuel cost: about &euro;{{ "{:,}".format(car.yearly_cost) }} a year</div>
+    <div class="small">{{ car.size }} &middot; {{ car.fuel }} &middot; {{ car.l_per_100km }} litres per 100 km</div>
+    <div class="why">Why: {{ car.reason }}</div>
+  </div>
+{% endfor %}
+
+{% if not response.cars %}
+  <div class="banner" role="status">{{ response.message }}</div>
+{% endif %}
+
+<div class="notice">{{ response.notice }}</div>
+
+<a class="back {{ 'prominent' if not response.cars }}" href="/?{{ back }}">Change my answers</a>
+{% endblock %}
