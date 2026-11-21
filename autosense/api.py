@@ -16,7 +16,8 @@ It reaches the other components only through their interfaces:
 
 Statuses in the response:
     ok             the full recommendation
-    simplified     the recommender failed or gave a bad result; plain fallback used
+    simplified     the recommender failed, timed out or gave a bad result;
+                   the plain fallback was used
     limit_too_low  cars exist for that size and fuel, none fit the yearly limit
     no_cars        no cars at all for that size and fuel
     invalid        the input was wrong; "errors" says which fields
@@ -24,6 +25,7 @@ Statuses in the response:
 """
 
 import math
+import threading
 
 from autosense.cost_calculator import CostCalculator
 from autosense.explainer import Explainer
@@ -61,6 +63,35 @@ NOTICE = (
 
 LIMIT_TOLERANCE = 1e-6
 
+# How long the main recommender gets before the plain fallback takes over.
+# k-NN answers in milliseconds on the real data, so this is generous.
+RECOMMENDER_TIMEOUT_SECONDS = 3.0
+
+
+def _call_with_timeout(function, timeout_seconds):
+    """Run function() and return its result, or raise TimeoutError if it takes
+    longer than timeout_seconds. Any error it raises is passed on.
+
+    It runs in a background (daemon) thread. Python cannot stop a running
+    thread, so a call that times out is abandoned rather than killed: its
+    answer is thrown away, and it never blocks the program from exiting."""
+    outcome = {}
+
+    def target():
+        try:
+            outcome["value"] = function()
+        except BaseException as error:  # handed back to the caller below
+            outcome["error"] = error
+
+    worker = threading.Thread(target=target, daemon=True)
+    worker.start()
+    worker.join(timeout_seconds)
+    if worker.is_alive():
+        raise TimeoutError(f"no answer within {timeout_seconds} seconds")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["value"]
+
 
 def _positive_number(value):
     """Return the value as a float above zero, or None if it is blank, text,
@@ -75,7 +106,8 @@ def _positive_number(value):
 
 
 class RecommendationService:
-    def __init__(self, cars, recommender, fallback, calculator, fuel_prices, explainer, k=5):
+    def __init__(self, cars, recommender, fallback, calculator, fuel_prices, explainer, k=5,
+                 timeout_seconds=RECOMMENDER_TIMEOUT_SECONDS):
         self.cars = cars
         self.recommender = recommender
         self.fallback = fallback
@@ -83,6 +115,7 @@ class RecommendationService:
         self.fuel_prices = fuel_prices
         self.explainer = explainer
         self.k = k
+        self.timeout_seconds = timeout_seconds
         self.sizes = sorted(cars["size"].unique())
 
     # --- public ---------------------------------------------------------------
@@ -105,8 +138,8 @@ class RecommendationService:
             return self._response("no_cars", [], notice)
 
         status = "ok"
-        cars = self._try(self.recommender, profile)
-        if cars is None:  # failed, or the output broke the rules
+        cars = self._try(self.recommender, profile, self.timeout_seconds)
+        if cars is None:  # failed, timed out, or the output broke the rules
             status = "simplified"
             cars = self._try(self.fallback, profile)
             if cars is None:
@@ -140,14 +173,20 @@ class RecommendationService:
     def _any_cars(self, size, fuel):
         return bool(((self.cars["size"] == size) & (self.cars["fuel"] == fuel)).any())
 
-    def _try(self, recommender, profile):
-        """Ask a recommender. Return the cars, or None if it raised or returned
-        something that breaks the rules (wrong fuel or size, over the ceiling,
-        not a list). A poor result is treated like a failure, so it is never
-        shown to the user."""
+    def _try(self, recommender, profile, timeout_seconds=None):
+        """Ask a recommender. Return the cars, or None if it raised, took longer
+        than timeout_seconds (when one is given), or returned something that
+        breaks the rules (wrong fuel or size, over the ceiling, not a list).
+        A timeout or a poor result is treated like a failure, so a late or bad
+        answer is never shown to the user."""
         try:
-            result = recommender.recommend(profile, k=self.k)
-        except Exception:
+            if timeout_seconds is None:
+                result = recommender.recommend(profile, k=self.k)
+            else:
+                result = _call_with_timeout(
+                    lambda: recommender.recommend(profile, k=self.k), timeout_seconds
+                )
+        except Exception:  # includes TimeoutError
             return None
         if not self._result_is_sound(result, profile):
             return None

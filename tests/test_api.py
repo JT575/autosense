@@ -1,7 +1,9 @@
+import time
+
 import pandas as pd
 import pytest
 
-from autosense.api import MESSAGES, RecommendationService, build_service
+from autosense.api import MESSAGES, RecommendationService, _call_with_timeout, build_service
 from autosense.cost_calculator import CostCalculator
 from autosense.explainer import Explainer
 from autosense.fuel_price import FixedFuelPrice
@@ -24,7 +26,7 @@ def cars():
     return pd.DataFrame(rows)
 
 
-def make_service(cars, recommender=None, fallback=None):
+def make_service(cars, recommender=None, fallback=None, **extra):
     return RecommendationService(
         cars=cars,
         recommender=recommender or KnnRecommender(cars),
@@ -32,6 +34,7 @@ def make_service(cars, recommender=None, fallback=None):
         calculator=CostCalculator(),
         fuel_prices=FixedFuelPrice(),
         explainer=Explainer(cars),
+        **extra,
     )
 
 
@@ -66,6 +69,18 @@ class NotAList:
 class MissingFields:
     def recommend(self, profile, k=5):
         return [{"make": "X"}]
+
+
+class TooSlow:
+    """Gives a perfectly good answer, but only after a long wait."""
+
+    def __init__(self, cars, seconds=1.0):
+        self.inner = FilterRecommender(cars)
+        self.seconds = seconds
+
+    def recommend(self, profile, k=5):
+        time.sleep(self.seconds)
+        return self.inner.recommend(profile, k=k)
 
 
 # --- the happy path --------------------------------------------------------------
@@ -163,6 +178,30 @@ def test_a_failing_or_poor_recommender_falls_back_to_the_simple_list(cars, broke
     assert response["message"] == MESSAGES["simplified"]
     assert response["cars"]
     assert response["notice"]
+
+
+def test_a_recommender_that_is_too_slow_falls_back_to_the_simple_list(cars):
+    service = make_service(cars, recommender=TooSlow(cars, seconds=1.0), timeout_seconds=0.05)
+    started = time.monotonic()
+    response = service.recommend(request())
+    elapsed = time.monotonic() - started
+    assert response["status"] == "simplified"
+    assert response["message"] == MESSAGES["simplified"]
+    assert response["cars"]
+    assert elapsed < 0.8  # did not wait for the slow answer
+
+
+def test_a_recommender_that_answers_in_time_is_not_affected_by_the_timeout(cars):
+    response = make_service(cars, timeout_seconds=5).recommend(request())
+    assert response["status"] == "ok"
+
+
+def test_call_with_timeout_returns_the_value_passes_errors_on_and_times_out():
+    assert _call_with_timeout(lambda: 42, 1) == 42
+    with pytest.raises(ValueError):
+        _call_with_timeout(lambda: (_ for _ in ()).throw(ValueError("x")), 1)
+    with pytest.raises(TimeoutError):
+        _call_with_timeout(lambda: time.sleep(1), 0.05)
 
 
 def test_the_simpler_list_uses_the_plainer_reason(cars):

@@ -37,6 +37,10 @@ To demonstrate the fallback (the recommender is forced to fail):
 
 The results page then shows a banner saying it is a simpler list.
 
+The same fallback is used if the recommender raises an error, returns a result that
+breaks the rules (wrong fuel or size, over the cost limit), or does not answer within
+3 seconds (`RECOMMENDER_TIMEOUT_SECONDS` in `autosense/api.py`).
+
 ## Test
 
     py -m pytest                               (Windows)
