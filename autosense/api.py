@@ -58,7 +58,8 @@ MESSAGES = {
 NOTICE = (
     "Fuel cost only, rounded estimate. Based on a fuel price of {price}, your "
     "distance, and US test data. Insurance, tax, servicing and depreciation "
-    "are not included."
+    "are not included. These are US market cars, so check a model is sold in "
+    "Ireland before relying on it."
 )
 
 LIMIT_TOLERANCE = 1e-6

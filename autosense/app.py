@@ -8,6 +8,7 @@ It does no recommending of its own. It sends the four answers to the
 Recommendation API and shows whatever comes back.
 """
 
+import logging
 import os
 from urllib.parse import urlencode
 
@@ -20,6 +21,10 @@ FIELDS = ("km_per_year", "size", "fuel", "yearly_limit")
 
 def create_app(service=None):
     app = Flask(__name__)
+    # The "Change my answers" link carries the answers in the web address. The
+    # server's request log prints web addresses, so switch it off: the user's
+    # distance and yearly limit must not end up in any log.
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
     if service is None:
         # AUTOSENSE_FORCE_FAILURE=1 makes the recommender fail on purpose, to
         # demonstrate the fallback.

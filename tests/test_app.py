@@ -85,6 +85,18 @@ def test_change_my_answers_link_carries_the_answers():
     assert "km_per_year=10000" in html and "yearly_limit=1500" in html
 
 
+def test_the_notice_asks_the_user_to_check_the_car_is_sold_in_ireland():
+    html = post(make_client()).get_data(as_text=True)
+    assert "check a model is sold in Ireland" in html
+
+
+def test_the_request_log_is_off_so_answers_in_the_address_are_not_logged():
+    import logging
+
+    make_client()
+    assert logging.getLogger("werkzeug").getEffectiveLevel() >= logging.ERROR
+
+
 def test_limit_too_low_shows_a_message_and_the_notice():
     html = post(make_client(), yearly_limit="100").get_data(as_text=True)
     assert "No cars matched under your yearly limit" in html
