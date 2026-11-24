@@ -41,7 +41,7 @@ def models(result):
     return [r["model"] for r in result]
 
 
-# --- the profile --------------------------------------------------------------
+# the profile
 
 def test_profile_rejects_unknown_fuel():
     with pytest.raises(ValueError):
@@ -53,7 +53,7 @@ def test_profile_rejects_nonpositive_ceiling():
         Profile(size="Compact", fuel="petrol", max_l_per_100km=0)
 
 
-# --- rules both recommenders must follow ---------------------------------------
+# rules both recommenders must follow
 
 @pytest.mark.parametrize("cls", BOTH)
 def test_only_the_requested_fuel_and_size(cls, cars):
@@ -118,7 +118,7 @@ def test_results_are_plain_dicts_with_the_car_fields(cls, cars):
     assert all(isinstance(r, dict) and "l_per_100km" in r for r in result)
 
 
-# --- the two implementations are interchangeable -------------------------------
+# the two implementations are interchangeable
 
 def shortlist_through_the_interface(recommender: Recommender):
     """Stands in for the API: it only knows the interface."""
@@ -130,7 +130,7 @@ def test_either_implementation_can_be_swapped_in(cars):
         assert len(shortlist_through_the_interface(cls(cars))) == 3
 
 
-# --- what is different about each ---------------------------------------------
+# what is different about each
 
 def test_filter_recommender_returns_the_most_economical_first(cars):
     result = FilterRecommender(cars).recommend(Profile("Compact", "petrol"))
@@ -149,8 +149,8 @@ def cars_with_an_oddball():
         car("D", "d", l=5.8, displ=1.2, cyl=3),
         car("E", "e", l=5.9, displ=1.2, cyl=3),
     ]
-    # Ten ordinary, thirstier cars, so the economical quarter is the oddball
-    # plus the first three ordinary ones.
+    # Ten ordinary, thirstier cars, so the economical quarter is the odd one out
+    # plus the first three ordinary ones
     rows += [car(f"M{i}", f"m{i}", l=9.0 + i * 0.4, displ=2.5, cyl=4) for i in range(10)]
     return pd.DataFrame(rows)
 
@@ -181,7 +181,7 @@ def test_equally_near_cars_come_out_in_a_fixed_order():
     assert KnnRecommender(shuffled).recommend(profile) == KnnRecommender(reversed_).recommend(profile)
 
 
-# --- the ceiling comes from the Cost Calculator --------------------------------
+# the ceiling comes from the Cost Calculator
 
 def test_ceiling_is_the_cost_formula_rearranged():
     calc = CostCalculator()
@@ -198,9 +198,9 @@ def test_ceiling_rejects_impossible_input(km, price, limit):
         CostCalculator().max_l_per_100km(km, price, limit)
 
 
-# --- real file (skipped if the CSV is not in data/) ----------------------------
+# real file (skipped if the CSV is not in data/)
 
-from autosense.vehicle_data import DEFAULT_CSV, VehicleData  # noqa: E402
+from autosense.vehicle_data import DEFAULT_CSV, VehicleData
 
 
 @pytest.mark.skipif(not DEFAULT_CSV.exists(), reason="data/vehicles.csv not found")

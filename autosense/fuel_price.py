@@ -10,7 +10,7 @@ price_per_litre(fuel).
 class FixedFuelPrice:
     """A fixed, dated price per litre in euro."""
 
-    # OUTsurance, 2025 Car Running Cost Guide (published 17 July 2025).
+    # OUTsurance, 2025 Car Running Cost Guide (published 17 July 2025)
     PRICES = {"petrol": 1.76, "diesel": 1.68}
     AS_OF = "July 2025"
     SOURCE = "OUTsurance 2025 Car Running Cost Guide"

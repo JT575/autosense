@@ -16,7 +16,7 @@ MPG_TO_L_PER_100KM = 235.215
 DEFAULT_CSV = Path(__file__).resolve().parent.parent / "data" / "vehicles.csv"
 DEFAULT_MIN_YEAR = 2015
 
-# Columns the other components can rely on.
+# Columns the other components can rely on
 OUTPUT_COLUMNS = [
     "make",
     "model",
@@ -28,7 +28,7 @@ OUTPUT_COLUMNS = [
     "cylinders",
 ]
 
-# fuelType1 values that count as petrol. Diesel is handled on its own.
+# fuelType1 values that count as petrol. Diesel is handled on its own
 PETROL_TYPES = {"Regular Gasoline", "Premium Gasoline", "Midgrade Gasoline"}
 DIESEL_TYPE = "Diesel"
 
@@ -112,19 +112,19 @@ class VehicleData:
         df = df[df["fuelType2"].isna()]
         df = df[df["atvType"].isna() | (df["atvType"] == "Diesel")]
 
-        # 2. Recent model years only.
+        # 2. Recent model years only
         df = df[df["year"] >= self.min_year]
 
-        # 3. Clean size classes. Unknown labels are rejected.
+        # 3. Clean size classes. Unknown labels are rejected
         df["size"] = df["VClass"].map(group_size)
         df = df[df["size"].notna()]
 
-        # 4. Reject rows with missing or impossible values.
+        # 4. Reject rows with missing or impossible values
         needed = ["make", "model", "year", "comb08", "displ", "cylinders"]
         df = df.dropna(subset=needed)
         df = df[df["comb08"] > 0]
 
-        # 5. Convert to litres per 100 km.
+        # 5. Convert to litres per 100 km
         df["l_per_100km"] = mpg_to_l_per_100km(df["comb08"])
 
         # 6. The file has many rows for the same car (different transmissions

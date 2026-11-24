@@ -13,7 +13,7 @@ def car(model, l, size="Compact", fuel="petrol"):
 
 @pytest.fixture
 def cars():
-    # Ten Compact petrol cars from 5 to 14 L/100 km, plus one diesel.
+    # Ten Compact petrol cars from 5 to 14 L/100 km, plus one diesel
     rows = [car(f"c{i}", 5.0 + i) for i in range(10)]
     rows.append(car("d", 6.0, fuel="diesel"))
     return pd.DataFrame(rows)
@@ -43,7 +43,7 @@ def test_simple_wording_makes_no_comparison(cars):
 
 
 def test_comparison_uses_only_cars_of_the_same_fuel(cars):
-    # The diesel car at 6.0 must not count when explaining a petrol car.
+    # The diesel car at 6.0 must not count when explaining a petrol car
     text = Explainer(cars).explain(car("c1", 6.0))
     assert "80%" in text
 

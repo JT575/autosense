@@ -45,7 +45,7 @@ def post(client, **overrides):
     return client.post("/", data={**FORM, **overrides})
 
 
-# --- screen 1 -------------------------------------------------------------------
+# screen 1
 
 def test_screen_one_has_the_four_inputs_and_the_button():
     html = make_client().get("/").get_data(as_text=True)
@@ -69,7 +69,7 @@ def test_answers_are_kept_when_the_user_goes_back():
     assert 'value="SUV" selected' in html and 'value="diesel" selected' in html
 
 
-# --- screen 2 -------------------------------------------------------------------
+# screen 2
 
 def test_valid_answers_show_the_shortlist():
     html = post(make_client()).get_data(as_text=True)
@@ -111,7 +111,7 @@ def test_recommender_failure_shows_the_simpler_list_banner():
     assert "Fuel cost only, rounded estimate" in html
 
 
-# --- invalid input --------------------------------------------------------------
+# invalid input
 
 def test_invalid_input_stays_on_screen_one_with_messages_and_kept_answers():
     html = post(make_client(), km_per_year="abc", yearly_limit="0").get_data(as_text=True)
@@ -136,7 +136,7 @@ def test_unknown_page_is_a_404_not_a_crash():
     assert make_client().get("/nope").status_code == 404
 
 
-# --- real data ------------------------------------------------------------------
+# real data
 
 @pytest.mark.skipif(not DEFAULT_CSV.exists(), reason="data/vehicles.csv not found")
 def test_real_app_end_to_end():

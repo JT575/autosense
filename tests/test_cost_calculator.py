@@ -60,7 +60,7 @@ def test_missing_fuel_use_is_rejected():
         calc.yearly_cost({"make": "Mazda"}, 10_000, 1.76)
 
 
-# --- fixed fuel price source ------------------------------------------------
+# fixed fuel price source
 
 def test_fixed_prices_for_both_fuels():
     prices = FixedFuelPrice()

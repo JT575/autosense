@@ -25,7 +25,7 @@ from sklearn.preprocessing import StandardScaler
 
 VALID_FUELS = ("petrol", "diesel")
 
-# The three numbers k-NN compares cars on.
+# The three numbers k-NN compares cars on
 FEATURES = ["l_per_100km", "displ", "cylinders"]
 
 @dataclass(frozen=True)
@@ -60,7 +60,7 @@ class Recommender(ABC):
     def recommend(self, profile, k=5):
         ...
 
-    # --- shared helpers (plain filtering, no machine learning) ---------------
+    # shared helpers (plain filtering, no machine learning)
 
     def _candidates(self, profile):
         """Cars of the right fuel and size that fit under the fuel-use ceiling."""

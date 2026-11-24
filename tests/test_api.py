@@ -83,7 +83,7 @@ class TooSlow:
         return self.inner.recommend(profile, k=k)
 
 
-# --- the happy path --------------------------------------------------------------
+# the happy path
 
 def test_a_valid_request_gets_a_shortlist(cars):
     response = make_service(cars).recommend(request())
@@ -124,7 +124,7 @@ def test_numbers_may_arrive_as_text_or_as_numbers(cars):
     assert as_text == as_numbers
 
 
-# --- invalid input -----------------------------------------------------------------
+# invalid input
 
 @pytest.mark.parametrize("bad", ["", None, "abc", "-5", "0", "nan", "inf"])
 def test_bad_distance_is_reported_on_that_field(cars, bad):
@@ -150,7 +150,7 @@ def test_every_bad_field_is_reported_at_once(cars):
     assert set(response["errors"]) == {"km_per_year", "yearly_limit", "size", "fuel"}
 
 
-# --- empty results -----------------------------------------------------------------
+# empty results
 
 def test_limit_too_low_gives_the_message_not_an_empty_page(cars):
     response = make_service(cars).recommend(request(yearly_limit="100"))
@@ -167,7 +167,7 @@ def test_no_cars_for_that_size_and_fuel(cars):
     assert response["notice"]
 
 
-# --- the AI component failing ----------------------------------------------------
+# the AI component failing
 
 @pytest.mark.parametrize(
     "broken", [Raises(), WrongFuel(), OverTheLimit(), NotAList(), MissingFields()]
@@ -228,7 +228,7 @@ def test_the_service_never_raises_to_the_caller(cars):
         assert "status" in service.recommend(bad)
 
 
-# --- the wiring ------------------------------------------------------------------
+# the wiring
 
 @pytest.mark.skipif(not DEFAULT_CSV.exists(), reason="data/vehicles.csv not found")
 def test_real_service_end_to_end():

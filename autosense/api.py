@@ -119,7 +119,7 @@ class RecommendationService:
         self.timeout_seconds = timeout_seconds
         self.sizes = sorted(cars["size"].unique())
 
-    # --- public ---------------------------------------------------------------
+    # public
 
     def recommend(self, request):
         errors = self._validate(request)
@@ -157,7 +157,7 @@ class RecommendationService:
             del c["exact_cost"]
         return self._response(status, shaped, notice)
 
-    # --- steps ----------------------------------------------------------------
+    # steps
 
     def _validate(self, request):
         errors = {}

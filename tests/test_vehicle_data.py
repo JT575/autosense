@@ -33,7 +33,7 @@ def clean(*rows, **kwargs):
     return VehicleData().clean(pd.DataFrame(list(rows)), **kwargs)
 
 
-# --- conversion ------------------------------------------------------------
+# conversion
 
 def test_conversion_matches_hand_calculation():
     # 235.215 / 30 = 7.8405 litres per 100 km
@@ -45,7 +45,7 @@ def test_conversion_is_added_to_each_row():
     assert cars.loc[0, "l_per_100km"] == pytest.approx(7.8405)
 
 
-# --- fuel ------------------------------------------------------------------
+# fuel
 
 def test_fuel_groups():
     assert group_fuel("Regular Gasoline") == "petrol"
@@ -70,7 +70,7 @@ def test_diesel_is_kept_and_labelled():
     assert list(cars["fuel"]) == ["diesel"]
 
 
-# --- size ------------------------------------------------------------------
+# size
 
 @pytest.mark.parametrize(
     "raw, expected",
@@ -102,7 +102,7 @@ def test_unknown_size_is_rejected():
     assert clean(make_row(VClass="Flying Saucers")).empty
 
 
-# --- bad rows ---------------------------------------------------------------
+# bad rows
 
 def test_old_cars_are_rejected():
     assert clean(make_row(year=2010)).empty
@@ -129,14 +129,14 @@ def test_different_cars_are_both_kept():
     assert len(cars) == 2
 
 
-# --- output shape -----------------------------------------------------------
+# output shape
 
 def test_output_has_the_agreed_columns():
     cars = clean(make_row())
     assert list(cars.columns) == OUTPUT_COLUMNS
 
 
-# --- real file (skipped if the CSV is not in data/) -------------------------
+# real file (skipped if the CSV is not in data/)
 
 @pytest.mark.skipif(not DEFAULT_CSV.exists(), reason="data/vehicles.csv not found")
 def test_real_file_loads_and_is_clean():
