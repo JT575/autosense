@@ -104,6 +104,12 @@ def test_limit_too_low_shows_a_message_and_the_notice():
     assert 'class="card"' not in html
 
 
+def test_limit_too_low_page_says_what_to_try():
+    html = post(make_client(), yearly_limit="100").get_data(as_text=True)
+    assert "The cheapest Compact petrol cars here cost about" in html
+    assert "so try a limit of at least that" in html
+
+
 def test_recommender_failure_shows_the_simpler_list_banner():
     html = post(make_client(broken=True)).get_data(as_text=True)
     assert "We could not run the full match" in html

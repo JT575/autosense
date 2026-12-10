@@ -152,10 +152,37 @@ def test_every_bad_field_is_reported_at_once(cars):
 
 # empty results
 
+def test_limit_too_low_says_what_the_cheapest_car_costs(cars):
+    # cheapest Compact petrol here is 6.0 L/100 km. At 10,000 km and 1.76 euro a
+    # litre that is 10000 / 100 * 6.0 * 1.76 = 1,056 euro, rounded up to 1,060.
+    response = make_service(cars).recommend(request(km_per_year="10000", yearly_limit="100"))
+    assert response["status"] == "limit_too_low"
+    assert "about \u20ac1,060 a year" in response["message"]
+    assert "10,000 km" in response["message"]
+
+
+def test_the_suggested_limit_really_works(cars):
+    service = make_service(cars)
+    low = service.recommend(request(km_per_year="10000", yearly_limit="100"))
+    assert low["status"] == "limit_too_low"
+    retry = service.recommend(request(km_per_year="10000", yearly_limit="1060"))
+    assert retry["status"] in ("ok", "simplified")
+    assert retry["cars"]
+
+
+def test_the_hint_uses_the_chosen_fuel(cars):
+    # the only diesel car is 6.0 L/100 km at 1.68 euro a litre: 1,008 -> 1,010
+    response = make_service(cars).recommend(
+        request(km_per_year="10000", fuel="diesel", yearly_limit="100")
+    )
+    assert response["status"] == "limit_too_low"
+    assert "Compact diesel" in response["message"]
+    assert "\u20ac1,010" in response["message"]
+
 def test_limit_too_low_gives_the_message_not_an_empty_page(cars):
     response = make_service(cars).recommend(request(yearly_limit="100"))
     assert response["status"] == "limit_too_low"
-    assert response["message"] == MESSAGES["limit_too_low"]
+    assert response["message"].startswith(MESSAGES["limit_too_low"])
     assert response["cars"] == []
     assert response["notice"]  # the notice stays on screen
 

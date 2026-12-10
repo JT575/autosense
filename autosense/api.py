@@ -147,12 +147,12 @@ class RecommendationService:
                 return self._response("error", [], notice)
 
         if not cars:
-            return self._response("limit_too_low", [], notice)
+            return self._limit_too_low(size, fuel, km, price, notice)
 
         shaped = [self._shape(c, km, price, status == "simplified") for c in cars]
         shaped = [c for c in shaped if c["exact_cost"] <= limit + LIMIT_TOLERANCE]
         if not shaped:
-            return self._response("limit_too_low", [], notice)
+            return self._limit_too_low(size, fuel, km, price, notice)
         for c in shaped:
             del c["exact_cost"]
         return self._response(status, shaped, notice)
@@ -170,6 +170,22 @@ class RecommendationService:
         if request.get("fuel") not in VALID_FUELS:
             errors["fuel"] = "Please choose petrol or diesel."
         return errors
+
+    def _limit_too_low(self, size, fuel, km, price, notice):
+        """The limit-too-low response. It also says what the cheapest car of this
+        size and fuel would cost, so the user knows how high a limit to try
+        (found in the D3 usability walkthrough: "try a higher limit" gave no
+        idea how high)."""
+        group = self.cars[(self.cars["size"] == size) & (self.cars["fuel"] == fuel)]
+        cheapest = {"l_per_100km": float(group["l_per_100km"].min())}
+        cost = self.calculator.yearly_cost(cheapest, km, price)
+        # rounded UP to the next 10 euro, so a limit of that amount really works
+        cost = int(math.ceil(cost / 10)) * 10
+        hint = (
+            f" The cheapest {size} {fuel} cars here cost about \u20ac{cost:,} a year "
+            f"at {km:,.0f} km, so try a limit of at least that."
+        )
+        return self._response("limit_too_low", [], notice, MESSAGES["limit_too_low"] + hint)
 
     def _any_cars(self, size, fuel):
         return bool(((self.cars["size"] == size) & (self.cars["fuel"] == fuel)).any())
@@ -224,10 +240,10 @@ class RecommendationService:
         }
 
     @staticmethod
-    def _response(status, cars, notice):
+    def _response(status, cars, notice, message=None):
         return {
             "status": status,
-            "message": MESSAGES[status],
+            "message": MESSAGES[status] if message is None else message,
             "errors": {},
             "cars": cars,
             "notice": notice,
