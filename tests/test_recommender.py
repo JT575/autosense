@@ -213,3 +213,53 @@ def test_real_data_shortlist_follows_the_rules(cls):
     assert all(r["fuel"] == "petrol" and r["size"] == "Compact" for r in result)
     assert all(r["l_per_100km"] <= 9.0 for r in result)
     assert len({(r["make"], r["model"]) for r in result}) == 5
+
+
+# D3: the variety rule (cars with the same fuel-use figure are not all shown)
+
+def cars_with_repeated_figures():
+    rows = [car(f"M{i}", f"same{i}", l=7.6, displ=2.0, cyl=4) for i in range(6)]
+    rows += [
+        car("N", "different1", l=8.2, displ=2.0, cyl=4),
+        car("O", "different2", l=9.0, displ=2.2, cyl=4),
+    ]
+    return pd.DataFrame(rows)
+
+
+def shown_figures(result):
+    return [round(r["l_per_100km"], 1) for r in result]
+
+
+def test_variety_rule_avoids_five_cars_with_one_figure():
+    result = KnnRecommender(cars_with_repeated_figures()).recommend(
+        Profile("Compact", "petrol"), k=5
+    )
+    assert len(result) == 5
+    assert len(set(shown_figures(result))) == 3  # 7.6, 8.2 and 9.0 all appear
+
+
+def test_without_the_variety_rule_the_figures_repeat():
+    class NoVariety(KnnRecommender):
+        VARIETY = False
+
+    result = NoVariety(cars_with_repeated_figures()).recommend(
+        Profile("Compact", "petrol"), k=5
+    )
+    assert len(set(shown_figures(result))) < 3
+
+
+def test_variety_rule_still_fills_the_list_when_figures_run_out():
+    only_repeats = pd.DataFrame(
+        [car(f"M{i}", f"same{i}", l=7.6) for i in range(6)]
+    )
+    result = KnnRecommender(only_repeats).recommend(Profile("Compact", "petrol"), k=5)
+    assert len(result) == 5
+
+
+def test_variety_rule_keeps_the_rules_and_one_car_per_model():
+    result = KnnRecommender(cars_with_repeated_figures()).recommend(
+        Profile("Compact", "petrol", max_l_per_100km=9.0), k=5
+    )
+    assert all(r["l_per_100km"] <= 9.0 and r["fuel"] == "petrol" for r in result)
+    names = [(r["make"], r["model"]) for r in result]
+    assert len(names) == len(set(names))

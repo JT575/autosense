@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
+import pandas as pd
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 
@@ -112,6 +113,11 @@ class KnnRecommender(Recommender):
 
     ECONOMICAL_SHARE = 0.25
 
+    # D3 change: prefer cars with different fuel-use figures, so a shortlist is
+    # not five cars that all show the same number (see _varied). Set to False to
+    # get the D2 behaviour back, which the evaluation script uses for "before".
+    VARIETY = True
+
     def recommend(self, profile, k=5):
         group = self.cars[
             (self.cars["fuel"] == profile.fuel) & (self.cars["size"] == profile.size)
@@ -140,4 +146,20 @@ class KnnRecommender(Recommender):
         nearest = nearest.sort_values(
             ["_distance", "l_per_100km", "make", "model", "year"]
         ).drop(columns="_distance")
+        if self.VARIETY:
+            return self._varied(nearest, k)
         return self._one_per_model(nearest, k)
+
+    def _varied(self, nearest, k):
+        """Like _one_per_model, but a car is skipped if an already chosen car has
+        the same fuel-use figure (to one decimal, as the user sees it).
+        Skipped cars are only used to fill the list when there are not enough
+        different figures to reach k, so the shortlist is never shorter than
+        before. nearest must already be in best-first order."""
+        one_each = nearest.drop_duplicates(subset=["make", "model"])
+        shown = one_each["l_per_100km"].round(1)
+        first_of_figure = ~shown.duplicated()
+        chosen = pd.concat([one_each[first_of_figure], one_each[~first_of_figure]])
+        # keep the nearest-first order inside each group (concat already does),
+        # then take k
+        return chosen.head(k).to_dict("records")
