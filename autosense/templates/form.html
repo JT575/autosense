@@ -1,47 +1,83 @@
 {% extends "base.html" %}
+{% block hero %}
+<section class="hero">
+  <svg class="road" viewBox="0 0 640 260" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <path d="M-20 250C140 190 260 210 360 150S560 40 680 60" stroke="#3b82f6" stroke-opacity=".55" stroke-width="2"/>
+    <path d="M-20 270C150 214 270 236 380 172S580 66 680 90" stroke="#60a5fa" stroke-opacity=".35" stroke-width="2"/>
+    <path d="M-20 230C130 168 250 186 340 128S540 14 680 30" stroke="#93c5fd" stroke-opacity=".25" stroke-width="2"/>
+  </svg>
+  <div class="inner">
+    <p class="eyebrow">Fuel cost estimator</p>
+    <h1>Know the cost <strong>before you drive.</strong></h1>
+    <p class="sub">Tell us how far you drive and what you can spend. We'll shortlist similar cars and show what each costs to fuel for a year.</p>
+    <a class="hero-cta" href="#find">Get started</a>
+  </div>
+</section>
+<section class="steps" aria-label="How it works">
+  <div class="inner">
+    <div class="step"><div class="num">01</div><h3>Tell us how you drive</h3><p>Your yearly distance, car size, fuel type and the most you want to spend.</p></div>
+    <div class="step"><div class="num">02</div><h3>We find similar cars</h3><p>A nearest-neighbour model picks up to five economical cars that fit your limit.</p></div>
+    <div class="step"><div class="num">03</div><h3>See the yearly cost</h3><p>A rounded fuel estimate for each car, with a plain reason and our assumptions.</p></div>
+  </div>
+</section>
+{% endblock %}
 {% block content %}
-<h1>AutoSense</h1>
-<p class="tagline">See what a car will really cost you to run</p>
+<div class="panel" id="find">
+  <h2 class="page">Find your car</h2>
+  <p class="lead">Four quick answers. Nothing is saved.</p>
 
-<form method="post" action="/" novalidate>
-  <div class="{{ 'field-error' if errors.km_per_year }}">
-    <label for="km_per_year">Distance driven per year (km)</label>
-    <input id="km_per_year" name="km_per_year" type="text" inputmode="numeric"
-           placeholder="e.g. a number of km" value="{{ values.km_per_year }}">
-    {% if errors.km_per_year %}<div class="error">{{ errors.km_per_year }}</div>{% endif %}
-  </div>
+  <form method="post" action="/" novalidate>
+    <div class="grid">
+      <div class="{{ 'field-error' if errors.km_per_year }}">
+        <label for="km_per_year">Distance driven per year (km)</label>
+        <div class="control has-suffix">
+          <input id="km_per_year" name="km_per_year" type="text" inputmode="numeric"
+                 placeholder="e.g. a number of km" value="{{ values.km_per_year }}">
+          <span class="affix post">km</span>
+        </div>
+        {% if errors.km_per_year %}<div class="error">{{ errors.km_per_year }}</div>{% endif %}
+      </div>
 
-  <div class="{{ 'field-error' if errors.size }}">
-    <label for="size">Car size</label>
-    <select id="size" name="size">
-      <option value="">Choose a size</option>
-      {% for s in sizes %}
-      <option value="{{ s }}" {{ 'selected' if values.size == s }}>{{ s }}</option>
-      {% endfor %}
-    </select>
-    {% if errors.size %}<div class="error">{{ errors.size }}</div>{% endif %}
-  </div>
+      <div class="{{ 'field-error' if errors.yearly_limit }}">
+        <label for="yearly_limit">Most I want to spend per year (euro)</label>
+        <div class="control has-prefix">
+          <span class="affix pre">&euro;</span>
+          <input id="yearly_limit" name="yearly_limit" type="text" inputmode="numeric"
+                 placeholder="e.g. a number in euro" value="{{ values.yearly_limit }}">
+        </div>
+        <div class="helper">Running cost only, not the price of the car</div>
+        {% if errors.yearly_limit %}<div class="error">{{ errors.yearly_limit }}</div>{% endif %}
+      </div>
 
-  <div class="{{ 'field-error' if errors.fuel }}">
-    <label for="fuel">Fuel type</label>
-    <select id="fuel" name="fuel">
-      <option value="">Choose a fuel type</option>
-      <option value="petrol" {{ 'selected' if values.fuel == 'petrol' }}>Petrol</option>
-      <option value="diesel" {{ 'selected' if values.fuel == 'diesel' }}>Diesel</option>
-    </select>
-    {% if errors.fuel %}<div class="error">{{ errors.fuel }}</div>{% endif %}
-  </div>
+      <div class="{{ 'field-error' if errors.size }}">
+        <label for="size">Car size</label>
+        <div class="control">
+          <select id="size" name="size">
+            <option value="">Choose a size</option>
+            {% for s in sizes %}
+            <option value="{{ s }}" {{ 'selected' if values.size == s }}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if errors.size %}<div class="error">{{ errors.size }}</div>{% endif %}
+      </div>
 
-  <div class="{{ 'field-error' if errors.yearly_limit }}">
-    <label for="yearly_limit">Most I want to spend per year (euro)</label>
-    <input id="yearly_limit" name="yearly_limit" type="text" inputmode="numeric"
-           placeholder="e.g. a number in euro" value="{{ values.yearly_limit }}">
-    <div class="helper">Running cost only, not the price of the car</div>
-    {% if errors.yearly_limit %}<div class="error">{{ errors.yearly_limit }}</div>{% endif %}
-  </div>
+      <div class="{{ 'field-error' if errors.fuel }}">
+        <label for="fuel">Fuel type</label>
+        <div class="control">
+          <select id="fuel" name="fuel">
+            <option value="">Choose a fuel type</option>
+            <option value="petrol" {{ 'selected' if values.fuel == 'petrol' }}>Petrol</option>
+            <option value="diesel" {{ 'selected' if values.fuel == 'diesel' }}>Diesel</option>
+          </select>
+        </div>
+        {% if errors.fuel %}<div class="error">{{ errors.fuel }}</div>{% endif %}
+      </div>
+    </div>
 
-  <button type="submit">Find my cars</button>
-</form>
+    <button type="submit">Find my cars</button>
+  </form>
+</div>
 
 <p class="footnote">Estimates use US test data and a fixed fuel price</p>
 {% endblock %}

@@ -1,29 +1,48 @@
 {% extends "base.html" %}
+{% block title %}Your shortlist - AutoSense{% endblock %}
 {% block content %}
-<h1>Your shortlist</h1>
-<p class="summary">
-  {{ values.size }} {{ values.fuel }} cars, {{ values.km_per_year }} km a year,
-  up to &euro;{{ values.yearly_limit }} a year
-</p>
+<div class="panel">
+  <h1 class="page">Your shortlist</h1>
+  <p class="lead">
+    {{ values.size }} {{ values.fuel }} cars, {{ values.km_per_year }} km a year,
+    up to &euro;{{ values.yearly_limit }} a year
+  </p>
+  <ul class="chips" aria-label="Your answers">
+    <li class="chip">{{ values.size }}</li>
+    <li class="chip">{{ values.fuel|capitalize }}</li>
+    <li class="chip">{{ values.km_per_year }} km / year</li>
+    <li class="chip">Limit &euro;{{ values.yearly_limit }} / year</li>
+  </ul>
 
-{% if response.status == 'simplified' %}
-  <div class="banner" role="status">{{ response.message }}</div>
-{% endif %}
+  {% if response.status == 'simplified' %}
+    <div class="banner" role="status"><span class="icon" aria-hidden="true">&#9888;</span><div>{{ response.message }}</div></div>
+  {% endif %}
 
-{% for car in response.cars %}
-  <div class="card">
-    <div class="name">{{ car.make }} {{ car.model }} ({{ car.year }})</div>
-    <div class="cost">Estimated fuel cost: about &euro;{{ "{:,}".format(car.yearly_cost) }} a year</div>
-    <div class="small">{{ car.size }} &middot; {{ car.fuel }} &middot; {{ car.l_per_100km }} litres per 100 km</div>
-    <div class="why">Why: {{ car.reason }}</div>
-  </div>
-{% endfor %}
+  {% for car in response.cars %}
+    {% set used = (car.yearly_cost / (values.yearly_limit|float) * 100)|round|int %}
+    <div class="card">
+      <div class="rank" aria-hidden="true">{{ loop.index }}</div>
+      <div class="card-body">
+        <div class="name">{{ car.make }} {{ car.model }} <span class="year">({{ car.year }})</span></div>
+        <div class="cost"><span>Estimated fuel cost: about</span> <span class="amount">&euro;{{ "{:,}".format(car.yearly_cost) }}</span> <span>a year</span></div>
+        <div class="meter" role="img" aria-label="Uses {{ [used, 100]|min }}% of your yearly limit"><span style="width: {{ [used, 100]|min }}%"></span></div>
+        <div class="small">Uses about {{ [used, 100]|min }}% of your yearly limit</div>
+        <div class="tags">
+          <span class="tag">{{ car.size }}</span>
+          <span class="tag">{{ car.fuel|capitalize }}</span>
+          <span class="tag">{{ car.l_per_100km }} litres per 100 km</span>
+        </div>
+        <div class="why">Why: {{ car.reason }}</div>
+      </div>
+    </div>
+  {% endfor %}
 
-{% if not response.cars %}
-  <div class="banner" role="status">{{ response.message }}</div>
-{% endif %}
+  {% if not response.cars %}
+    <div class="banner empty" role="status"><span class="icon" aria-hidden="true">&#128269;</span><div>{{ response.message }}</div></div>
+  {% endif %}
 
-<div class="notice">{{ response.notice }}</div>
+  <div class="notice"><span class="icon" aria-hidden="true">&#8505;</span><div>{{ response.notice }}</div></div>
 
-<a class="back {{ 'prominent' if not response.cars }}" href="/?{{ back }}">Change my answers</a>
+  <a class="back {{ 'prominent' if not response.cars }}" href="/?{{ back }}">Change my answers</a>
+</div>
 {% endblock %}

@@ -3,36 +3,176 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AutoSense</title>
+  <title>{% block title %}AutoSense{% endblock %}</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #f4f4f4; color: #222; margin: 0; }
-    main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
-    h1 { margin: 0; font-size: 28px; }
-    .tagline { color: #666; margin: 4px 0 24px; }
-    label { display: block; font-weight: 600; margin-top: 16px; }
-    input, select { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 6px;
-                    border: 1px solid #999; border-radius: 6px; background: #fff; font-size: 16px; }
-    .helper { color: #666; font-size: 13px; margin-top: 4px; }
-    .field-error input, .field-error select { border: 2px solid #b91c1c; }
-    .error { color: #b91c1c; font-size: 14px; margin-top: 4px; }
-    button { width: 100%; margin-top: 24px; padding: 12px; font-size: 16px; font-weight: 600;
-             border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; cursor: pointer; }
-    .footnote { color: #666; font-size: 12px; margin-top: 24px; }
-    .summary { color: #555; font-size: 14px; margin-bottom: 16px; }
-    .card { background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
-    .card .name { font-weight: 700; font-size: 18px; }
-    .card .cost { font-size: 20px; margin: 6px 0; }
-    .card .small { color: #666; font-size: 13px; }
-    .card .why { margin-top: 6px; }
-    .banner { background: #fff; border: 1px solid #999; border-radius: 6px; padding: 12px; margin-bottom: 16px; }
-    .notice { border: 2px solid #1d4ed8; background: #eaf0ff; border-radius: 8px; padding: 14px 16px; margin-top: 16px; }
-    .back { display: inline-block; margin-top: 20px; color: #1d4ed8; }
-    .back.prominent { font-weight: 700; font-size: 18px; }
+    :root {
+      --ink: #0b1220;
+      --charcoal: #0f1623;
+      --muted: #4b5563;
+      --line: #e5e7eb;
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --brand: #1d4ed8;
+      --brand-dark: #1e3a8a;
+      --brand-soft: #dbeafe;
+      --warn-bg: #fffbeb;
+      --warn-line: #d97706;
+      --danger: #b91c1c;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.55;
+    }
+    a { color: var(--brand); }
+
+    /* top bar */
+    .topbar { background: #fff; border-bottom: 1px solid var(--line); }
+    .topbar .inner {
+      max-width: 1040px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brandlink { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+    .logo { width: 34px; height: 34px; flex: none; }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
+    .topbar .note { color: var(--muted); font-size: 13px; }
+    @media (max-width: 560px) { .topbar .note { display: none; } }
+
+    /* hero */
+    .hero {
+      background: radial-gradient(1200px 500px at 85% -10%, #1e3a8a 0%, rgba(30,58,138,0) 60%), var(--charcoal);
+      color: #fff; position: relative; overflow: hidden;
+    }
+    .hero .inner { max-width: 1040px; margin: 0 auto; padding: 84px 20px 96px; position: relative; z-index: 1; }
+    .eyebrow { color: #93c5fd; text-transform: uppercase; letter-spacing: 0.18em; font-size: 12.5px; font-weight: 700; margin: 0 0 16px; }
+    .hero h1 {
+      margin: 0; font-weight: 300; line-height: 1.04; letter-spacing: -0.02em;
+      font-size: clamp(38px, 7vw, 68px); max-width: 14ch;
+    }
+    .hero h1 strong { font-weight: 800; }
+    .hero p.sub { color: #cbd5e1; font-size: 18px; max-width: 46ch; margin: 22px 0 32px; }
+    .hero .road { position: absolute; right: -40px; bottom: -10px; width: min(640px, 70vw); opacity: 0.9; z-index: 0; }
+    .hero-cta {
+      display: inline-block; width: auto; margin: 0; padding: 14px 30px; border-radius: 999px;
+      background: var(--brand); color: #fff; font-weight: 700; font-size: 16px; text-decoration: none;
+      letter-spacing: 0.02em;
+    }
+    .hero-cta:hover { background: #2563eb; }
+
+    /* how it works */
+    .steps { background: #fff; border-bottom: 1px solid var(--line); }
+    .steps .inner { max-width: 1040px; margin: 0 auto; padding: 44px 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+    @media (max-width: 720px) { .steps .inner { grid-template-columns: 1fr; gap: 20px; padding: 32px 20px; } }
+    .step .num { font-size: 13px; font-weight: 800; color: var(--brand); letter-spacing: 0.14em; }
+    .step h3 { margin: 6px 0 4px; font-size: 19px; }
+    .step p { margin: 0; color: var(--muted); font-size: 15px; }
+
+    main { max-width: 760px; margin: 0 auto; padding: 40px 16px 56px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 28px; box-shadow: 0 8px 28px rgba(15, 22, 35, 0.07);
+    }
+    h1.page { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.01em; }
+    h2.page { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
+    .lead { margin: 0 0 20px; color: var(--muted); }
+
+    /* form */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-weight: 650; margin-top: 16px; font-size: 14.5px; }
+    .control { position: relative; margin-top: 6px; }
+    input, select {
+      width: 100%; padding: 13px 14px; font-size: 16px; color: var(--ink);
+      background: #fff; border: 1.5px solid #9ca3af; border-radius: 8px; font-family: inherit;
+    }
+    .control.has-prefix input { padding-left: 32px; }
+    .control.has-suffix input { padding-right: 52px; }
+    .affix { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
+    .affix.pre { left: 14px; }
+    .affix.post { right: 14px; font-size: 14px; }
+    input:focus, select:focus, button:focus-visible, .back:focus-visible, .hero-cta:focus-visible {
+      outline: 3px solid #93c5fd; outline-offset: 1px; border-color: var(--brand);
+    }
+    .helper { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .field-error input, .field-error select { border: 2px solid var(--danger); }
+    .error { color: var(--danger); font-size: 14px; margin-top: 4px; font-weight: 600; }
+    button {
+      display: block; width: 100%; margin-top: 26px; padding: 15px 18px;
+      font-size: 17px; font-weight: 700; font-family: inherit; letter-spacing: 0.02em;
+      border: 0; border-radius: 8px; background: var(--brand); color: #fff; cursor: pointer;
+    }
+    button:hover { background: var(--brand-dark); }
+    .footnote { color: var(--muted); font-size: 13px; margin: 18px 4px 0; text-align: center; }
+
+    /* results */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 22px; padding: 0; list-style: none; }
+    .chip { background: var(--brand-soft); color: #1e3a8a; font-weight: 650; font-size: 14px; padding: 4px 12px; border-radius: 999px; }
+    .card {
+      display: flex; gap: 14px; background: #fff; border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(15, 22, 35, 0.05);
+    }
+    .rank {
+      flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--charcoal); color: #fff;
+      font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+    .card-body { flex: 1; min-width: 0; }
+    .card .name { font-weight: 750; font-size: 18px; }
+    .card .year { color: var(--muted); font-weight: 500; }
+    .card .cost { margin: 6px 0 2px; color: var(--muted); }
+    .card .amount { font-size: 28px; font-weight: 800; color: var(--brand); letter-spacing: -0.01em; }
+    .meter { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+    .meter span { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+    .card .small { color: var(--muted); font-size: 13px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag { background: #f3f4f6; border: 1px solid var(--line); color: #374151; font-size: 12.5px; padding: 2px 10px; border-radius: 999px; }
+    .card .why { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 15px; }
+
+    .banner {
+      display: flex; gap: 12px; align-items: flex-start; background: var(--warn-bg);
+      border: 1.5px solid var(--warn-line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px;
+    }
+    .banner .icon { flex: none; font-size: 22px; line-height: 1.2; }
+    .banner.empty { background: #fff; border-color: #9ca3af; }
+    .notice {
+      display: flex; gap: 12px; align-items: flex-start; background: #eff6ff;
+      border: 1px solid #bfdbfe; border-left: 5px solid var(--brand);
+      border-radius: var(--radius); padding: 14px 16px; margin-top: 18px; font-size: 15px;
+    }
+    .notice .icon { flex: none; font-size: 20px; line-height: 1.3; color: var(--brand); }
+
+    .back {
+      display: inline-block; margin-top: 20px; padding: 12px 20px; border-radius: 8px;
+      border: 1.5px solid var(--brand); color: var(--brand-dark); font-weight: 700; text-decoration: none; background: #fff;
+    }
+    .back:hover { background: var(--brand-soft); }
+    .back.prominent { background: var(--brand); color: #fff; font-size: 17px; }
+    .back.prominent:hover { background: var(--brand-dark); }
+    .site-footer { max-width: 1040px; margin: 0 auto; padding: 0 20px 36px; color: var(--muted); font-size: 13px; text-align: center; }
   </style>
 </head>
 <body>
+<header class="topbar">
+  <div class="inner">
+    <a class="brandlink" href="/">
+      <svg class="logo" viewBox="0 0 48 48" role="img" aria-label="AutoSense logo" xmlns="http://www.w3.org/2000/svg">
+        <rect width="48" height="48" rx="10" fill="#0f1623"/>
+        <path d="M10 32a14 14 0 1 1 28 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        <path d="M24 32l7-10" stroke="#60a5fa" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="24" cy="32" r="3.5" fill="#60a5fa"/>
+      </svg>
+      <span class="brand">AutoSense</span>
+    </a>
+    <span class="note">Know the cost before you drive.</span>
+  </div>
+</header>
+{% block hero %}{% endblock %}
 <main>
   {% block content %}{% endblock %}
 </main>
+<footer class="site-footer">AutoSense &middot; a student prototype &middot; estimates only</footer>
 </body>
 </html>
