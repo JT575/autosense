@@ -98,54 +98,72 @@ def main():
     def line(label, knn_value, plain_value, unit=""):
         return f"| {label} | {knn_value:.2f}{unit} | {plain_value:.2f}{unit} |"
 
+    shared = df.overlap_of_5.mean()
     summary = [
         "# k-NN vs plain filter: comparison summary",
         "",
-        f"Cases: {len(df)} (every size and fuel with cars, 3 limits each). "
-        f"Both gave a full shortlist of {K} in {len(full)} of them.",
+        "To test whether the k-NN was actually worth having, I compared it against the "
+        f"plain filter on {len(df)} cases, which covered every car size and fuel type in "
+        "the data at three different yearly limits. Both recommenders returned a full "
+        f"shortlist of {K} cars in {len(full)} of these cases, so the averages below are "
+        "taken from those.",
         "",
-        "## Overlap",
-        f"- Average overlap: **{df.overlap_of_5.mean():.2f} of {K}** cars shared "
-        f"(same make and model).",
-        f"- Identical shortlists: **{(df.overlap_of_5 == K).sum()}** of {len(df)} cases.",
-        f"- No cars in common: **{(df.overlap_of_5 == 0).sum()}** of {len(df)} cases.",
+        "## How different the two shortlists are",
         "",
-        f"## Shortlist profile (average over the {len(full)} full-shortlist cases)",
+        f"On average, {shared:.2f} of the {K} cars were shared between the two lists. "
+        f"The shortlists were identical in {(df.overlap_of_5 == K).sum()} cases and had "
+        f"no cars in common in {(df.overlap_of_5 == 0).sum()} cases, which shows how "
+        "much the k-NN is choosing its own cars instead of just re-sorting the same ones.",
+        "",
+        "## What the shortlists look like",
+        "",
         "| Measure | k-NN | Plain filter |",
         "|---|---|---|",
         line("Fuel use (L/100 km)", full.knn_mean_l.mean(), full.plain_mean_l.mean()),
         line("Engine size (litres)", full.knn_mean_displ.mean(), full.plain_mean_displ.mean()),
         line("Cylinders", full.knn_mean_cyl.mean(), full.plain_mean_cyl.mean()),
-        line("Distinct fuel-use figures in the 5", full.knn_distinct_l.mean(),
+        line("Different fuel-use figures in the 5", full.knn_distinct_l.mean(),
              full.plain_distinct_l.mean()),
         "",
-        "## Repetition (the 'shortlist cars share identical figures' risk)",
-        f"(Counted over the {len(full)} cases where both gave a full shortlist of {K}.)",
-        f"- Shortlists where all 5 cars share one fuel-use figure: "
-        f"k-NN **{(full.knn_distinct_l == 1).sum()}**, plain **{(full.plain_distinct_l == 1).sum()}**.",
-        f"- Shortlists with 3 or fewer distinct figures: "
-        f"k-NN **{(full.knn_distinct_l <= 3).sum()}**, plain **{(full.plain_distinct_l <= 3).sum()}**.",
+        "The k-NN aims at a typical car from the most economical quarter of the group, "
+        "whereas the plain filter goes straight for the most economical cars, so I "
+        "expected the k-NN figures to be a little higher, and this is by design. "
+        "It also means the plain filter would give a lower running cost if that was "
+        "all the user cared about.",
         "",
-        "## Effect of the variety rule (k-NN before and after)",
+        "## Repeated figures (the 'identical figures' risk from D2)",
+        "",
+        f"Out of the {len(full)} full shortlists, there were "
+        f"{(full.knn_distinct_l == 1).sum()} where all five k-NN cars showed the same "
+        f"fuel-use figure, against {(full.plain_distinct_l == 1).sum()} for the plain "
+        f"filter. There were {(full.knn_distinct_l <= 3).sum()} k-NN shortlists and "
+        f"{(full.plain_distinct_l <= 3).sum()} plain filter shortlists with three or "
+        "fewer different figures.",
+        "",
+        "## Before and after the variety rule",
+        "",
         "| Measure | k-NN before | k-NN now | Plain filter |",
         "|---|---|---|---|",
-        f"| Average distinct figures in the 5 | {full.knn_before_distinct_l.mean():.2f} "
-        f"| {full.knn_distinct_l.mean():.2f} | {full.plain_distinct_l.mean():.2f} |",
-        f"| Shortlists where all 5 share one figure | {(full.knn_before_distinct_l == 1).sum()} "
-        f"| {(full.knn_distinct_l == 1).sum()} | {(full.plain_distinct_l == 1).sum()} |",
+        f"| Different fuel-use figures in the 5 (average) | "
+        f"{full.knn_before_distinct_l.mean():.2f} | {full.knn_distinct_l.mean():.2f} "
+        f"| {full.plain_distinct_l.mean():.2f} |",
+        f"| Shortlists where all 5 share one figure | "
+        f"{(full.knn_before_distinct_l == 1).sum()} | {(full.knn_distinct_l == 1).sum()} "
+        f"| {(full.plain_distinct_l == 1).sum()} |",
         f"| Shortlists with fewer than 5 cars | {(df.knn_before_n < K).sum()} "
         f"| {(df.knn_n < K).sum()} | {(df.plain_n < K).sum()} |",
         "",
-        "## Short shortlists (fewer than 5 cars)",
-        f"- k-NN: **{(df.knn_n < K).sum()}** cases. Plain filter: **{(df.plain_n < K).sum()}** cases.",
+        "The variety rule makes the k-NN skip a car if one it has already picked shows "
+        "the same fuel-use figure, and it only reuses repeats when there are not enough "
+        "different figures to fill the list. The number of short shortlists did not "
+        "change, so those come from the data (for example the thin diesel cover) and "
+        "not from the AI.",
         "",
         "## Reading the numbers",
-        "- Overlap is how different the two methods really are. A low overlap means "
-        "k-NN is choosing different cars, not just re-sorting the same ones.",
-        "- A higher fuel use for k-NN means it picks more typical cars than the single "
-        "most economical ones. That is by design (see KnnRecommender), but it also "
-        "means the plain filter is cheaper to run on average.",
-        "- Distinct figures near 5 means little repetition.",
+        "",
+        "- A low overlap means the k-NN is choosing different cars.",
+        "- A higher fuel use for the k-NN is expected, as it picks more typical cars.",
+        "- Different figures near 5 means very little repetition.",
     ]
     (OUT / "comparison_summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
     print("\n".join(summary))
