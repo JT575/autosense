@@ -7,7 +7,7 @@ rounded estimated yearly fuel cost, a one-line reason, and a notice about the
 assumptions behind the figure.
 
 It uses the public US fuel economy file from fueleconomy.gov and a nearest-neighbour
-(k-NN) recommender. This is a student prototype (IS3329, Deliverable 2). The costs
+(k-NN) recommender. This is a student prototype. The costs
 are fuel only, based on US test data and a fixed fuel price, and are not exact.
 
 ## Requirements
